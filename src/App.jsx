@@ -882,7 +882,7 @@ export default function App() {
                     <span className="fund2-sala-badge">{salaInfo.label}</span>
                   </div>
 
-                  <div className="fund2-aulas-list">
+                  <div className={`fund2-aulas-list ${aulasExibidas.length >= 6 ? 'compact' : ''}`}>
                     {aulasExibidas.map((aula, idx) => {
                       const matInfo = getMateriaInfo(aula.materia || aula.disciplina);
                       const bgColor = getCorCardHex(aula.cor || matInfo.corPadrao);

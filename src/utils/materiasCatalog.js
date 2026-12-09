@@ -156,6 +156,15 @@ export const MATERIAS_FUNDAMENTAL_1 = [
     corPadrao: 'orange',
     tipoAlerta: 'troca_aula',
     somDescricao: 'Sinal de troca de aula'
+  },
+  {
+    key: 'psc',
+    label: 'PSC',
+    disciplinaPadrao: 'PSC',
+    imagem: './images/materias/etica.svg',
+    corPadrao: 'periwinkle',
+    tipoAlerta: 'troca_aula',
+    somDescricao: 'Sinal de troca de aula'
   }
 ];
 
@@ -226,6 +235,7 @@ export function getMateriaInfo(materiaKeyOrNome = '') {
   if (norm.includes('robot') || norm.includes('tecnolog') || norm.includes('inform')) return MATERIAS_FUNDAMENTAL_1[14];
   if (norm.includes('music')) return MATERIAS_FUNDAMENTAL_1[15];
   if (norm.includes('leitur') || norm.includes('bibliot')) return MATERIAS_FUNDAMENTAL_1[16];
+  if (norm === 'psc' || norm.includes('psc')) return MATERIAS_FUNDAMENTAL_1[17];
 
   return MATERIAS_FUNDAMENTAL_1[6];
 }

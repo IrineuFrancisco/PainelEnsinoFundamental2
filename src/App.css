@@ -255,6 +255,36 @@
   margin-left: 16px;
 }
 
+/* Modo compacto automático quando o período possui 6 ou mais aulas (ex.: 7 horários da manhã) */
+.fund2-aulas-list.compact .fund2-aula-row {
+  min-height: 44px;
+  max-height: 54px;
+}
+
+.fund2-aulas-list.compact .fund2-aula-row + .fund2-aula-row {
+  margin-top: 8px;
+}
+
+.fund2-aulas-list.compact .fund2-aula-time {
+  width: 128px;
+  font-size: 2rem;
+  margin-right: 14px;
+}
+
+.fund2-aulas-list.compact .fund2-aula-pill {
+  min-height: 44px;
+  border-radius: 15px;
+  padding: 6px 24px;
+}
+
+.fund2-aulas-list.compact .fund2-aula-name {
+  font-size: 1.68rem;
+}
+
+.fund2-aulas-list.compact .fund2-aula-range {
+  font-size: 1.12rem;
+}
+
 /* Bottom ALERTA bar (#FFFBFB, rounded 22px) matching Figma Rectangle 3 */
 .fund2-alerta-bar {
   background-color: #FFFBFB;

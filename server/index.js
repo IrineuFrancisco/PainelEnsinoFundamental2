@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import initSqlJs from 'sql.js';
+import { HORARIO_OFICIAL_2026, SEED_VERSION_2026 } from './horarioOficial2026.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -277,50 +278,30 @@ async function initDatabase() {
       ON aulas_periodo (sala, dia_semana, periodo, ativo, ordem, id);
   `);
 
-  // Seed inicial somente quando o banco é criado pela primeira vez
-  if (!dbExisted) {
-    const countRow = queryOne('SELECT COUNT(*) AS total FROM aulas_periodo');
-    if (!countRow || Number(countRow.total) === 0) {
-      const defaults = [
-        // 3º Ano
-        ['3', 'manha', 1, 'entrada', 'ENTRADA', '07:00', 'cyan'],
-        ['3', 'manha', 2, 'portugues', 'LÍNGUA PORTUGUESA', '07:10', 'cyan'],
-        ['3', 'manha', 3, 'intervalo', 'INTERVALO', '07:50', 'orange'],
-        ['3', 'manha', 4, 'matematica', 'MATEMÁTICA', '08:10', 'periwinkle'],
-        ['3', 'tarde', 1, 'educacao_fisica', 'PRÁTICAS ESPORTIVAS', '13:10', 'cyan'],
-        ['3', 'tarde', 2, 'intervalo', 'INTERVALO', '14:00', 'orange'],
-        ['3', 'tarde', 3, 'geografia', 'GEOGRAFIA', '14:20', 'periwinkle'],
-        ['3', 'tarde', 4, 'saida', 'HORA DA SAÍDA', '16:00', 'purple'],
-        // 4º Ano
-        ['4', 'manha', 1, 'entrada', 'ENTRADA', '07:00', 'cyan'],
-        ['4', 'manha', 2, 'matematica', 'MATEMÁTICA', '07:10', 'cyan'],
-        ['4', 'manha', 3, 'intervalo', 'INTERVALO', '07:50', 'orange'],
-        ['4', 'manha', 4, 'ciencias', 'CIÊNCIAS', '08:10', 'periwinkle'],
-        ['4', 'tarde', 1, 'historia', 'HISTÓRIA', '13:10', 'cyan'],
-        ['4', 'tarde', 2, 'intervalo', 'INTERVALO', '14:00', 'orange'],
-        ['4', 'tarde', 3, 'artes', 'ARTES', '14:20', 'periwinkle'],
-        ['4', 'tarde', 4, 'saida', 'HORA DA SAÍDA', '16:00', 'purple'],
-        // 5º Ano
-        ['5', 'manha', 1, 'entrada', 'ENTRADA', '07:00', 'cyan'],
-        ['5', 'manha', 2, 'portugues', 'LÍNGUA PORTUGUESA', '07:10', 'cyan'],
-        ['5', 'manha', 3, 'intervalo', 'INTERVALO', '07:50', 'orange'],
-        ['5', 'manha', 4, 'historia', 'HISTÓRIA', '08:10', 'periwinkle'],
-        ['5', 'tarde', 1, 'robotica', 'ROBÓTICA', '13:10', 'cyan'],
-        ['5', 'tarde', 2, 'intervalo', 'INTERVALO', '14:00', 'orange'],
-        ['5', 'tarde', 3, 'ingles', 'INGLÊS', '14:20', 'periwinkle'],
-        ['5', 'tarde', 4, 'saida', 'HORA DA SAÍDA', '16:00', 'purple']
-      ];
-      for (const dia of VALID_DIAS_SEMANA) {
-        for (const [sala, periodo, ordem, materia, disciplina, horario, cor] of defaults) {
-          db.run(
-            `INSERT INTO aulas_periodo (sala, dia_semana, periodo, ordem, materia, disciplina, horario, cor, ativo)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-            [sala, dia, periodo, ordem, materia, disciplina, horario, cor]
-          );
-        }
-      }
+  db.run(`
+    CREATE TABLE IF NOT EXISTS app_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+  `);
+
+  // Aplica a carga oficial do Horário 2026 (3º, 4º e 5º Ano) uma única vez
+  const metaRow = queryOne("SELECT value FROM app_meta WHERE key = 'seed_version'");
+  if (!metaRow || metaRow.value !== SEED_VERSION_2026) {
+    db.run('DELETE FROM aulas_periodo');
+    for (const [sala, dia, periodo, ordem, materia, disciplina, horario, cor] of HORARIO_OFICIAL_2026) {
+      db.run(
+        `INSERT INTO aulas_periodo (sala, dia_semana, periodo, ordem, materia, disciplina, horario, cor, ativo)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        [sala, dia, periodo, ordem, materia, disciplina, horario, cor]
+      );
     }
+    db.run(
+      `INSERT OR REPLACE INTO app_meta (key, value) VALUES ('seed_version', ?)`,
+      [SEED_VERSION_2026]
+    );
     persistDatabase();
+    console.log(`[SQLite API] Horário oficial 2026 aplicado (${HORARIO_OFICIAL_2026.length} aulas/eventos).`);
   }
 }
 
