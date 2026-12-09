@@ -1,11 +1,12 @@
-/* App.css - Layout Figma Painel Interativo 3º, 4º e 5º Ano */
+/* App.css - Layout Figma Painel Interativo 3º, 4º e 5º Ano
+ * Compatível com Android TV antigo (Chrome 49+): usa margins explícitas em vez de flex gap.
+ */
 
 .header-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 24px;
-  gap: 24px;
   flex-shrink: 0;
   min-height: 86px;
 }
@@ -17,6 +18,7 @@
   justify-content: flex-start;
   flex-shrink: 0;
   position: relative;
+  margin-right: 24px;
 }
 
 .sesi-logo-trigger {
@@ -54,9 +56,13 @@
 .sesi-service-menu button {
   display: flex;
   align-items: center;
-  gap: 8px;
   text-align: left;
   cursor: pointer;
+}
+
+.sesi-service-menu button > svg {
+  margin-right: 8px;
+  flex-shrink: 0;
 }
 
 /* Date + Clock row matching Figma TV - 1 */
@@ -65,7 +71,6 @@
   align-items: center;
   justify-content: space-between;
   flex: 1;
-  gap: 20px;
   min-width: 0;
 }
 
@@ -75,7 +80,7 @@
   align-items: center;
   justify-content: center;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 12px;
 }
 
 .date-pill-text {
@@ -97,6 +102,7 @@
   border-radius: 20px;
   padding: 12px 26px;
   min-width: 168px;
+  margin-left: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,12 +123,11 @@
 
 /* =====================================================================
    MAIN TWO-COLUMN LAYOUT (Figma TV - 1 / TV - 10)
-   Left: Grade de Aulas Card + Alerta Bar | Right: Feed de Notícias Card
+   Flex layout com margin-right explícita para 100% de compatibilidade Android TV
    ===================================================================== */
 .fund2-main-grid {
-  display: grid;
-  grid-template-columns: 1fr 420px;
-  gap: 34px;
+  display: flex;
+  align-items: stretch;
   flex: 1;
   min-height: 0;
 }
@@ -130,20 +135,22 @@
 .fund2-left-col {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  flex: 1;
+  min-width: 0;
   min-height: 0;
+  margin-right: 34px;
 }
 
 /* White card containing Grade de Aulas */
 .fund2-grade-card {
   background-color: #FFFFFF;
   border-radius: 22px;
-  padding: 26px 34px 32px;
+  padding: 24px 34px 28px;
   flex: 1;
   min-height: 0;
+  margin-bottom: 24px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
 }
 
@@ -151,16 +158,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  margin-bottom: 18px;
   flex-shrink: 0;
 }
 
 .fund2-card-title {
   font-family: var(--font-main);
   font-weight: 500;
-  font-size: 2.35rem;
+  font-size: 2.3rem;
   color: rgba(0, 0, 0, 0.9);
   letter-spacing: -0.2px;
+  margin-right: 16px;
 }
 
 .fund2-sala-badge {
@@ -172,30 +180,35 @@
   padding: 6px 18px;
   border-radius: 999px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .fund2-aulas-list {
   display: flex;
   flex-direction: column;
-  gap: 18px;
   flex: 1;
   min-height: 0;
   justify-content: center;
 }
 
 .fund2-aula-row {
-  display: grid;
-  grid-template-columns: 160px 1fr;
+  display: flex;
   align-items: center;
-  gap: 18px;
   flex: 1;
-  max-height: 118px;
-  min-height: 74px;
+  max-height: 112px;
+  min-height: 68px;
+}
+
+.fund2-aula-row + .fund2-aula-row {
+  margin-top: 16px;
 }
 
 .fund2-aula-time {
+  width: 156px;
+  flex-shrink: 0;
+  margin-right: 18px;
   font-family: var(--font-display);
-  font-size: 2.65rem;
+  font-size: 2.6rem;
   line-height: 1;
   color: #000000;
   text-align: left;
@@ -205,14 +218,15 @@
 }
 
 .fund2-aula-pill {
+  flex: 1;
+  min-width: 0;
   height: 100%;
-  min-height: 74px;
+  min-height: 68px;
   border-radius: 22px;
   padding: 12px 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -224,7 +238,7 @@
 .fund2-aula-name {
   font-family: var(--font-main);
   font-weight: 500;
-  font-size: 2.25rem;
+  font-size: 2.2rem;
   color: rgba(0, 0, 0, 0.9);
   line-height: 1.15;
   overflow: hidden;
@@ -238,6 +252,7 @@
   color: rgba(0, 0, 0, 0.65);
   white-space: nowrap;
   flex-shrink: 0;
+  margin-left: 16px;
 }
 
 /* Bottom ALERTA bar (#FFFBFB, rounded 22px) matching Figma Rectangle 3 */
@@ -245,10 +260,9 @@
   background-color: #FFFBFB;
   border-radius: 22px;
   padding: 20px 28px;
-  min-height: 92px;
+  min-height: 90px;
   display: flex;
   align-items: center;
-  gap: 16px;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
   flex-shrink: 0;
   overflow: hidden;
@@ -261,6 +275,7 @@
   color: #000000;
   white-space: nowrap;
   flex-shrink: 0;
+  margin-right: 16px;
 }
 
 .fund2-alerta-text {
@@ -273,17 +288,19 @@
   overflow: hidden;
   text-overflow: ellipsis;
   flex: 1;
+  min-width: 0;
 }
 
 /* Right Column: Feed de Notícias Card (#FFFFFF) — Estilo YouTube */
 .fund2-news-card {
+  width: 420px;
+  flex-shrink: 0;
   background-color: #FFFFFF;
   border-radius: 22px;
   padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
   min-height: 0;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
   overflow: hidden;
@@ -293,7 +310,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  margin-bottom: 14px;
   flex-shrink: 0;
 }
 
@@ -308,7 +325,6 @@
 .fund2-news-dots {
   display: flex;
   align-items: center;
-  gap: 5px;
 }
 
 .fund2-news-dot {
@@ -322,6 +338,10 @@
   transition: all 0.25s ease;
 }
 
+.fund2-news-dot + .fund2-news-dot {
+  margin-left: 6px;
+}
+
 .fund2-news-dot.active {
   width: 20px;
   background-color: #0F0F0F;
@@ -330,7 +350,6 @@
 .fund2-yt-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -339,7 +358,6 @@
 .fund2-yt-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
   flex: 1;
   min-height: 0;
   text-decoration: none;
@@ -347,6 +365,10 @@
   cursor: pointer;
   border-radius: 14px;
   transition: transform 0.2s ease;
+}
+
+.fund2-yt-card + .fund2-yt-card {
+  margin-top: 16px;
 }
 
 .fund2-yt-card:hover .fund2-yt-thumb {
@@ -360,11 +382,12 @@
 .fund2-yt-thumb-wrap {
   position: relative;
   width: 100%;
-  height: 150px;
+  height: 146px;
   border-radius: 14px;
   overflow: hidden;
   background: linear-gradient(135deg, #E5EFFA 0%, #DBEAFE 100%);
   flex-shrink: 0;
+  margin-bottom: 10px;
 }
 
 .fund2-yt-thumb {
@@ -407,7 +430,6 @@
 .fund2-yt-body {
   display: flex;
   align-items: flex-start;
-  gap: 11px;
   min-width: 0;
 }
 
@@ -423,6 +445,7 @@
   overflow: hidden;
   flex-shrink: 0;
   padding: 4px;
+  margin-right: 11px;
 }
 
 .fund2-yt-avatar img {
@@ -436,16 +459,15 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
 }
 
 .fund2-yt-title {
   font-family: var(--font-main);
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.14rem;
   line-height: 1.25;
   color: #0F0F0F;
-  margin: 0;
+  margin: 0 0 4px 0;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -455,7 +477,6 @@
 .fund2-yt-channel {
   display: flex;
   align-items: center;
-  gap: 5px;
   font-family: var(--font-main);
   font-weight: 500;
   font-size: 0.84rem;
@@ -463,6 +484,10 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.fund2-yt-channel > * + * {
+  margin-left: 6px;
 }
 
 .fund2-yt-verified {
@@ -480,7 +505,7 @@
 }
 
 .fund2-chc-footer {
-  margin-top: 2px;
+  margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid #F1F5F9;
   display: flex;
@@ -498,6 +523,7 @@
 
 /* =====================================================================
    SECONDARY VIEW: FRASES DE CONVIVÊNCIA (Figma TV - 2)
+   Espaçamento via margin explícita (100% compatível com Android TV)
    ===================================================================== */
 .leitura-view-container {
   display: flex;
@@ -516,26 +542,29 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 54px;
-  padding: 20px 30px 40px;
+  padding: 16px 30px 36px;
 }
 
 .leitura-row {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 44px;
   width: 100%;
   flex-wrap: wrap;
+}
+
+.leitura-row + .leitura-row {
+  margin-top: 34px;
 }
 
 .leitura-pill {
   background-color: #ECD2FF;
   border-radius: 60px;
   padding: 24px 52px;
+  margin: 10px 22px;
   font-family: var(--font-main);
   font-weight: 400;
-  font-size: 2.85rem;
+  font-size: 2.8rem;
   color: #000000;
   line-height: 1.15;
   white-space: nowrap;
@@ -557,7 +586,10 @@
    ===================================================================== */
 .alert-fullscreen-overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background-color: #E5EFFA;
   z-index: 9999;
   display: flex;
@@ -609,7 +641,10 @@
 
 .fund2-alert-ellipse-outer {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -629,14 +664,12 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
   width: 78%;
   text-align: center;
 }
 
-.fund2-alert-circle-content.title-top {
-  flex-direction: column;
-  gap: 24px;
+.fund2-alert-circle-content.title-top .fund2-alert-title {
+  margin-bottom: 24px;
 }
 
 .fund2-alert-illustration {
@@ -644,6 +677,10 @@
   max-width: 410px;
   object-fit: contain;
   display: block;
+}
+
+.fund2-alert-circle-content:not(.title-top) .fund2-alert-illustration {
+  margin-bottom: 18px;
 }
 
 .fund2-alert-illustration.rounded-pill-art {
@@ -658,7 +695,7 @@
   letter-spacing: 2px;
   color: rgba(0, 0, 0, 0.72);
   text-transform: uppercase;
-  margin-bottom: -10px;
+  margin-bottom: 6px;
 }
 
 .fund2-alert-title {
@@ -696,8 +733,11 @@
   box-shadow: 0 4px 16px rgba(227, 6, 19, 0.35);
   display: flex;
   align-items: center;
-  gap: 8px;
   transition: transform 0.2s, background 0.2s;
+}
+
+.alert-close-btn > svg {
+  margin-right: 8px;
 }
 
 .alert-close-btn:hover {
@@ -716,11 +756,14 @@
   padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
   z-index: 8000;
   min-width: 300px;
   border: 1.5px solid #BDFFF5;
   animation: fadeIn 0.2s ease-out;
+}
+
+.alert-dropdown-menu > * + * {
+  margin-top: 6px;
 }
 
 .alert-dropdown-menu .dropdown-title {

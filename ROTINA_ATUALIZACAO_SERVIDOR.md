@@ -9,7 +9,7 @@ Guia completo — desde o **primeiro push** e a **instalação inicial do zero n
 | Item | Valor |
 | :--- | :--- |
 | **Host Proxmox (SSH)** | `root@10.187.226.79` — Porta `9922` |
-| **Container LXC** | `104` (`painel-sesi-infantil`) |
+| **Container LXC** | `105` (`painel-sesi-fundamental`) |
 | **Repositório Git** | `https://github.com/IrineuFrancisco/PainelEnsinoFundamental2.git` |
 | **Diretório no Container** | `/var/www/PainelEnsinoFundamental2` |
 | **Pasta publicada (build)** | `/var/www/PainelEnsinoFundamental2/dist` |
@@ -55,21 +55,31 @@ git push -u origin main
 
 ---
 
-## PARTE 2 — Instalação Inicial no Servidor (Container `104` — fazer apenas 1 vez)
+## PARTE 2 — Instalação Inicial no Servidor (Container `105` — fazer apenas 1 vez)
 
-### 2.1 Conectar no Container `104` via SSH
+### 2.1 Conectar no Container `105` via SSH
 
 No PowerShell do Windows:
 
 ```powershell
-ssh -t -p 9922 root@10.187.226.79 "pct enter 104"
+ssh -t -p 9922 root@10.187.226.79 "pct enter 105"
 ```
 
-*(Alternativa em duas etapas: `ssh -p 9922 root@10.187.226.79` e depois `pct enter 104`.)*
+*(Alternativa em duas etapas: `ssh -p 9922 root@10.187.226.79` e depois `pct enter 105`.)*
 
-### 2.2 Clonar o projeto, instalar dependências e gerar a primeira build
+### 2.2 Instalar pacotes básicos (Git, Nginx, Curl e Node.js 22) em container novo
 
-Já dentro do container (`root@painel-sesi-infantil:~#`):
+Já dentro do container (`root@painel-sesi-fundamental:~#`):
+
+```bash
+apt update && apt install -y curl git nginx ca-certificates
+curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+apt install -y nodejs
+mkdir -p /var/www
+node -v && npm -v && nginx -v
+```
+
+### 2.3 Clonar o projeto, instalar dependências e gerar a primeira build
 
 ```bash
 cd /var/www
@@ -168,10 +178,10 @@ git commit -m "Descreva brevemente o que foi alterado"
 git push
 ```
 
-### Passo 2 — Entrar no Container `104`
+### Passo 2 — Entrar no Container `105`
 
 ```powershell
-ssh -t -p 9922 root@10.187.226.79 "pct enter 104"
+ssh -t -p 9922 root@10.187.226.79 "pct enter 105"
 ```
 
 ### Passo 3 — Atualizar código, gerar build e reiniciar serviços
