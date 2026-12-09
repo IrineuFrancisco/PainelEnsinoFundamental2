@@ -21,7 +21,7 @@ import {
   fetchAvisosSupabase,
   fetchLembretesSalaSupabase
 } from './utils/supabaseClient';
-import { fetchAulasLocal } from './utils/aulasApi';
+import { fetchAulasLocal, fetchNoticiasLocal } from './utils/aulasApi';
 import {
   getMateriaInfo,
   getCorCardHex,
@@ -290,6 +290,17 @@ function formatDisciplinaDisplay(text = '') {
   return str;
 }
 
+function formatNoticiaDate(iso) {
+  if (!iso) return 'Recente';
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'Recente';
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  } catch {
+    return 'Recente';
+  }
+}
+
 function calcTvScale() {
   if (typeof window === 'undefined') return 1;
   return Math.min(window.innerWidth / TV_DESIGN_WIDTH, window.innerHeight / TV_DESIGN_HEIGHT);
@@ -308,6 +319,8 @@ export default function App() {
   const [salaAtual, setSalaAtual] = useState(detectInitialSala);
   const [lembretesSala, setLembretesSala] = useState([]);
   const [aulasPeriodo, setAulasPeriodo] = useState([]);
+  const [noticiasFeed, setNoticiasFeed] = useState([]);
+  const [noticiasPageIndex, setNoticiasPageIndex] = useState(0);
   const [tvScale, setTvScale] = useState(calcTvScale);
   const [isPortalProfessoresOpen, setIsPortalProfessoresOpen] = useState(checkIsPortalProfessoresUrl);
 
@@ -344,17 +357,42 @@ export default function App() {
     panelDataRef.current = panelData;
   }, [panelData]);
 
-  // Polling periódico de notícias/avisos (a cada 60 segundos)
+  // Polling periódico de notícias/avisos (a cada 60 segundos) + Feed automático da CHC (a cada 10 minutos)
   useEffect(() => {
-    const interval = setInterval(async () => {
+    let active = true;
+    async function syncNoticias() {
+      const res = await fetchNoticiasLocal();
+      if (active && res.data && res.data.length > 0) {
+        setNoticiasFeed(res.data);
+      }
+    }
+    syncNoticias();
+
+    const noticiasInterval = setInterval(syncNoticias, 10 * 60 * 1000);
+    const avisosInterval = setInterval(async () => {
       if (!panelDataRef.current) return;
       const supRes = await fetchAvisosSupabase(panelDataRef.current);
       if (supRes.success && supRes.data) {
         setPanelData((prev) => (prev ? { ...prev, avisos: supRes.data } : prev));
       }
     }, 60000);
-    return () => clearInterval(interval);
+
+    return () => {
+      active = false;
+      clearInterval(noticiasInterval);
+      clearInterval(avisosInterval);
+    };
   }, []);
+
+  // Rotação das notícias exibidas (2 cards estilo YouTube por vez) a cada 15 segundos
+  useEffect(() => {
+    if (noticiasFeed.length <= 2) return;
+    const totalPages = Math.ceil(noticiasFeed.length / 2);
+    const timer = setInterval(() => {
+      setNoticiasPageIndex((prev) => (prev + 1) % totalPages);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [noticiasFeed.length]);
 
   // Escuta mudanças no hash (#professores)
   useEffect(() => {
@@ -367,9 +405,16 @@ export default function App() {
 
   const abrirPortalProfessores = () => {
     setIsAlertMenuOpen(false);
-    setIsPortalProfessoresOpen(true);
-    if (window.location.hash !== '#professores') {
-      window.location.hash = '#professores';
+    const url = new URL(window.location.href);
+    url.searchParams.set('sala', salaAtual);
+    url.hash = '#professores';
+    const novaAba = window.open(url.toString(), '_blank', 'noopener,noreferrer');
+    if (!novaAba) {
+      // Fallback caso o navegador/kiosk bloqueie abertura de nova aba
+      setIsPortalProfessoresOpen(true);
+      if (window.location.hash !== '#professores') {
+        window.location.hash = '#professores';
+      }
     }
   };
 
@@ -692,9 +737,20 @@ export default function App() {
         ? aulasTardeDefault
         : aulasManhaDefault;
 
-  // Feed de Notícias (usa avisos ativos do Supabase/JSON, com fallback CHC)
-  const avisosAtivos = (panelData.avisos || []).filter((a) => a.ativo !== false);
-  const noticiasExibidas = (avisosAtivos.length > 0 ? avisosAtivos : NOTICIAS_FALLBACK).slice(0, 3);
+  // Feed de Notícias: prioriza notícias reais da CHC (chc.org.br), com fallback para avisos preenchidos / fallback padrão
+  const avisosAtivos = (panelData.avisos || []).filter(
+    (a) => a.ativo !== false && Boolean(String(a.titulo || a.mensagem || '').trim())
+  );
+  const todasNoticias =
+    noticiasFeed.length > 0
+      ? noticiasFeed
+      : avisosAtivos.length > 0
+        ? avisosAtivos
+        : NOTICIAS_FALLBACK;
+  const totalPaginasNoticias = Math.max(1, Math.ceil(todasNoticias.length / 2));
+  const paginaNoticiasAtual = noticiasPageIndex % totalPaginasNoticias;
+  const inicioNoticias = paginaNoticiasAtual * 2;
+  const noticiasExibidas = todasNoticias.slice(inicioNoticias, inicioNoticias + 2);
 
   const alertaTextoBarra = currentAlerta
     ? currentAlerta.titulo && currentAlerta.mensagem
@@ -866,28 +922,93 @@ export default function App() {
                 </section>
               </div>
 
-              {/* Right Column: Feed de Notícias + Logo CHC */}
+              {/* Right Column: Feed de Notícias (Estilo YouTube) + Logo CHC */}
               <aside className="fund2-news-card">
-                <div>
-                  <h2 className="fund2-news-title">Feed de Notícias:</h2>
-                  <div className="fund2-news-list">
-                    {noticiasExibidas.map((item, index) => (
-                      <div key={item.id || index} className="fund2-news-item">
-                        <strong>Notícia {index + 1}:</strong>{' '}
-                        {item.titulo && !String(item.titulo).toLowerCase().startsWith('notícia')
-                          ? item.titulo
-                          : item.mensagem}
-                      </div>
-                    ))}
-                  </div>
+                <div className="fund2-news-header">
+                  <h2 className="fund2-news-title">Feed de Notícias</h2>
+                  {totalPaginasNoticias > 1 && (
+                    <div className="fund2-news-dots" role="tablist" aria-label="Páginas de notícias">
+                      {Array.from({ length: totalPaginasNoticias }).map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          aria-label={`Página ${i + 1} de notícias`}
+                          className={`fund2-news-dot ${i === paginaNoticiasAtual ? 'active' : ''}`}
+                          onClick={() => setNoticiasPageIndex(i)}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="fund2-yt-list">
+                  {noticiasExibidas.map((item, index) => {
+                    const tituloLimpo =
+                      item.titulo && !String(item.titulo).toLowerCase().startsWith('notícia')
+                        ? item.titulo
+                        : item.mensagem;
+                    const dataFmt = formatNoticiaDate(item.data);
+                    const hrefNoticia = item.link || 'https://chc.org.br/';
+                    return (
+                      <a
+                        key={item.id || index}
+                        href={hrefNoticia}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="fund2-yt-card"
+                        title={`Abrir matéria: ${tituloLimpo}`}
+                      >
+                        <div className="fund2-yt-thumb-wrap">
+                          {item.imagem ? (
+                            <img
+                              src={item.imagem}
+                              alt={tituloLimpo}
+                              className="fund2-yt-thumb"
+                              onError={(e) => {
+                                e.currentTarget.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <div className="fund2-yt-thumb-fallback">
+                              <img src="./images/figma/chc-jornal.png" alt="CHC" />
+                            </div>
+                          )}
+                          <span className="fund2-yt-badge">
+                            #{inicioNoticias + index + 1} • CHC
+                          </span>
+                        </div>
+
+                        <div className="fund2-yt-body">
+                          <div className="fund2-yt-avatar">
+                            <img src="./images/figma/chc-jornal.png" alt="CHC" />
+                          </div>
+                          <div className="fund2-yt-meta-col">
+                            <h3 className="fund2-yt-title">{tituloLimpo}</h3>
+                            <div className="fund2-yt-channel">
+                              <span>Ciência Hoje das Crianças</span>
+                              <span className="fund2-yt-verified" aria-hidden="true">✓</span>
+                              <span>• {dataFmt}</span>
+                            </div>
+                          </div>
+                        </div>
+                      </a>
+                    );
+                  })}
                 </div>
 
                 <div className="fund2-chc-footer">
-                  <img
-                    src="./images/figma/chc-jornal.png"
-                    alt="CHC — Ciência Hoje das Crianças"
-                    className="fund2-chc-logo"
-                  />
+                  <a
+                    href="https://chc.org.br/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Abrir site Ciência Hoje das Crianças"
+                  >
+                    <img
+                      src="./images/figma/chc-jornal.png"
+                      alt="CHC — Ciência Hoje das Crianças"
+                      className="fund2-chc-logo"
+                    />
+                  </a>
                 </div>
               </aside>
             </main>

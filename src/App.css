@@ -275,55 +275,214 @@
   flex: 1;
 }
 
-/* Right Column: Feed de Notícias Card (#FFFFFF) matching Figma Rectangle 5 */
+/* Right Column: Feed de Notícias Card (#FFFFFF) — Estilo YouTube */
 .fund2-news-card {
   background-color: #FFFFFF;
   border-radius: 22px;
-  padding: 26px 28px 20px;
+  padding: 20px 22px 16px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 12px;
   min-height: 0;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
   overflow: hidden;
 }
 
-.fund2-news-title {
-  font-family: var(--font-main);
-  font-weight: 500;
-  font-size: 2.25rem;
-  color: rgba(0, 0, 0, 0.9);
-  margin-bottom: 18px;
+.fund2-news-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   flex-shrink: 0;
 }
 
-.fund2-news-list {
+.fund2-news-title {
+  font-family: var(--font-main);
+  font-weight: 700;
+  font-size: 1.65rem;
+  color: #0F0F0F;
+  margin: 0;
+}
+
+.fund2-news-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fund2-news-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background-color: #CBD5E1;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.fund2-news-dot.active {
+  width: 20px;
+  background-color: #0F0F0F;
+}
+
+.fund2-yt-list {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
-.fund2-news-item {
+.fund2-yt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 14px;
+  transition: transform 0.2s ease;
+}
+
+.fund2-yt-card:hover .fund2-yt-thumb {
+  transform: scale(1.04);
+}
+
+.fund2-yt-card:hover .fund2-yt-title {
+  color: #0284C7;
+}
+
+.fund2-yt-thumb-wrap {
+  position: relative;
+  width: 100%;
+  height: 150px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #E5EFFA 0%, #DBEAFE 100%);
+  flex-shrink: 0;
+}
+
+.fund2-yt-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.fund2-yt-thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.fund2-yt-thumb-fallback img {
+  max-height: 90%;
+  max-width: 80%;
+  object-fit: contain;
+}
+
+.fund2-yt-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background-color: rgba(0, 0, 0, 0.82);
+  color: #FFFFFF;
   font-family: var(--font-main);
-  font-weight: 400;
-  font-size: 1.55rem;
-  line-height: 1.35;
-  color: rgba(0, 0, 0, 0.9);
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.3px;
+}
+
+.fund2-yt-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+
+.fund2-yt-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #F1F5F9;
+  border: 1.5px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  padding: 4px;
+}
+
+.fund2-yt-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.fund2-yt-meta-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fund2-yt-title {
+  font-family: var(--font-main);
+  font-weight: 700;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: #0F0F0F;
+  margin: 0;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.fund2-news-item strong {
-  font-weight: 600;
+.fund2-yt-channel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-main);
+  font-weight: 500;
+  font-size: 0.84rem;
+  color: #606060;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fund2-yt-verified {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background-color: #606060;
+  color: #FFFFFF;
+  font-size: 0.62rem;
+  font-weight: 900;
+  flex-shrink: 0;
 }
 
 .fund2-chc-footer {
-  margin-top: 16px;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid #F1F5F9;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,7 +490,7 @@
 }
 
 .fund2-chc-logo {
-  height: 136px;
+  height: 46px;
   max-width: 100%;
   object-fit: contain;
   display: block;

@@ -11,8 +11,124 @@ const PORT = Number(process.env.PORT || 3006);
 const HOST = process.env.HOST || '127.0.0.1';
 const DATA_DIR = process.env.AULAS_DATA_DIR || path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'aulas_fund2.db');
+const NOTICIAS_CACHE_PATH = path.join(DATA_DIR, 'noticias_cache.json');
+const NOTICIAS_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutos
 
 let db = null;
+let noticiasMemoryCache = { updatedAt: 0, data: [] };
+
+function decodeHtmlEntities(str = '') {
+  return String(str || '')
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(Number(dec)))
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#039;|&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function readNoticiasDiskCache() {
+  try {
+    if (!fs.existsSync(NOTICIAS_CACHE_PATH)) return [];
+    const parsed = JSON.parse(fs.readFileSync(NOTICIAS_CACHE_PATH, 'utf-8'));
+    return Array.isArray(parsed?.data) ? parsed.data : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeNoticiasDiskCache(list) {
+  try {
+    ensureDataDir();
+    fs.writeFileSync(
+      NOTICIAS_CACHE_PATH,
+      JSON.stringify({ updatedAt: new Date().toISOString(), data: list }, null, 2),
+      'utf-8'
+    );
+  } catch {
+    // ignore disk cache errors
+  }
+}
+
+async function fetchNoticiasCHC() {
+  const now = Date.now();
+  if (
+    noticiasMemoryCache.data.length > 0 &&
+    now - noticiasMemoryCache.updatedAt < NOTICIAS_CACHE_TTL_MS
+  ) {
+    return {
+      success: true,
+      source: 'cache-memory',
+      updatedAt: new Date(noticiasMemoryCache.updatedAt).toISOString(),
+      data: noticiasMemoryCache.data
+    };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch(
+      'https://chc.org.br/wp-json/wp/v2/artigo?per_page=10&_embed=wp:featuredmedia',
+      {
+        headers: { 'User-Agent': 'PainelSESI/1.0' },
+        signal: controller.signal
+      }
+    );
+    clearTimeout(timeout);
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status} ao consultar CHC`);
+    }
+
+    const raw = await res.json();
+    const list = (Array.isArray(raw) ? raw : [])
+      .map((item) => {
+        const media = item?._embedded?.['wp:featuredmedia']?.[0];
+        const rawImg =
+          media?.media_details?.sizes?.medium_large?.source_url ||
+          media?.media_details?.sizes?.large?.source_url ||
+          media?.source_url ||
+          media?.media_details?.sizes?.medium?.source_url ||
+          item?.yoast_head_json?.og_image?.[0]?.url ||
+          null;
+        return {
+          id: `chc-${item.id}`,
+          titulo: decodeHtmlEntities(item?.title?.rendered || ''),
+          imagem: rawImg ? `/api/noticia-img?url=${encodeURIComponent(rawImg)}` : null,
+          fonte: 'CHC',
+          link: item?.link || 'https://chc.org.br/',
+          data: item?.date || null
+        };
+      })
+      .filter((item) => item.titulo.length > 0);
+
+    if (list.length > 0) {
+      noticiasMemoryCache = { updatedAt: now, data: list };
+      writeNoticiasDiskCache(list);
+      return {
+        success: true,
+        source: 'chc',
+        updatedAt: new Date(now).toISOString(),
+        data: list
+      };
+    }
+  } catch (err) {
+    console.warn('[Noticias CHC] Falha ao buscar online, usando cache local:', err?.message || err);
+  }
+
+  const diskData = noticiasMemoryCache.data.length > 0 ? noticiasMemoryCache.data : readNoticiasDiskCache();
+  return {
+    success: diskData.length > 0,
+    source: 'cache-disk',
+    updatedAt: null,
+    data: diskData
+  };
+}
 
 function ensureDataDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -266,6 +382,50 @@ async function handleRequest(req, res) {
         dbPath: DB_PATH,
         totalAulas: Number(countRow?.total || 0)
       });
+      return;
+    }
+
+    // GET /api/noticias (Feed automático da Ciência Hoje das Crianças - chc.org.br)
+    if (req.method === 'GET' && pathname === '/api/noticias') {
+      const result = await fetchNoticiasCHC();
+      sendJson(res, 200, result);
+      return;
+    }
+
+    // GET /api/noticia-img?url=... (Proxy seguro de thumbnails da CHC para compatibilidade com Android TV)
+    if (req.method === 'GET' && pathname === '/api/noticia-img') {
+      const targetUrl = parsedUrl.searchParams.get('url') || '';
+      let parsedTarget = null;
+      try {
+        parsedTarget = new URL(targetUrl);
+      } catch {
+        parsedTarget = null;
+      }
+      if (
+        !parsedTarget ||
+        parsedTarget.protocol !== 'https:' ||
+        (parsedTarget.hostname !== 'chc.org.br' && parsedTarget.hostname !== 'www.chc.org.br')
+      ) {
+        sendJson(res, 400, { success: false, error: 'URL de imagem não permitida.' });
+        return;
+      }
+
+      const imgRes = await fetch(parsedTarget.toString(), {
+        headers: { 'User-Agent': 'PainelSESI/1.0' }
+      });
+      if (!imgRes.ok) {
+        res.writeHead(imgRes.status);
+        res.end();
+        return;
+      }
+      const contentType = imgRes.headers.get('content-type') || 'image/jpeg';
+      const buf = Buffer.from(await imgRes.arrayBuffer());
+      res.writeHead(200, {
+        'Content-Type': contentType,
+        'Cache-Control': 'public, max-age=86400',
+        'Access-Control-Allow-Origin': '*'
+      });
+      res.end(buf);
       return;
     }
 

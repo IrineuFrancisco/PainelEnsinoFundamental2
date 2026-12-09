@@ -5,9 +5,11 @@
  */
 
 const AULAS_CACHE_PREFIX = 'painel_fund2_aulas_sqlite_cache_v1_';
+const NOTICIAS_CACHE_KEY = 'painel_fund2_noticias_cache_v1';
 
 const API_BASE =
   (typeof import.meta !== 'undefined' && import.meta.env?.VITE_AULAS_API_URL) || '/api/aulas';
+const NOTICIAS_API_URL = API_BASE.replace(/\/aulas\/?$/, '/noticias');
 
 function getCacheKey(sala) {
   return `${AULAS_CACHE_PREFIX}${sala || 'all'}`;
@@ -183,5 +185,32 @@ export async function deleteAulaLocal(id) {
       success: false,
       error: err?.message || 'Não foi possível excluir a aula no SQLite local.'
     };
+  }
+}
+
+export async function fetchNoticiasLocal() {
+  try {
+    const res = await fetch(NOTICIAS_API_URL, { cache: 'no-store' });
+    const payload = await parseApiResponse(res);
+    const list = Array.isArray(payload.data) ? payload.data : [];
+    if (list.length > 0) {
+      try {
+        localStorage.setItem(NOTICIAS_CACHE_KEY, JSON.stringify(list));
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return { success: list.length > 0, data: list, source: payload.source || 'chc' };
+  } catch (err) {
+    console.warn('[Noticias API] Erro ao buscar notícias da CHC:', err);
+    try {
+      const cached = JSON.parse(localStorage.getItem(NOTICIAS_CACHE_KEY) || '[]');
+      if (Array.isArray(cached) && cached.length > 0) {
+        return { success: false, data: cached, source: 'cache' };
+      }
+    } catch {
+      // ignore
+    }
+    return { success: false, data: [], source: 'empty' };
   }
 }
